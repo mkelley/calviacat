@@ -308,8 +308,8 @@ class Catalog(ABC):
         Returns
         -------
         rows : list
-            List of rows from the catalog.  If an object was not
-            matched, the row will be an empty list.
+            List of rows from the catalog.  If an object was not matched
+            or is not in the database, the row will be an empty list.
 
         """
 
@@ -327,7 +327,7 @@ class Catalog(ABC):
             else:
                 row = self.db.execute(statement, [objid]).fetchone()
 
-            if None in row and not allow_null:
+            if row is None or (None in row and not allow_null):
                 rows.append([])
             else:
                 rows.append(row)

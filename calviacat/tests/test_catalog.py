@@ -65,3 +65,12 @@ def test_not_enough_matches():
         XMatchError, match=f"Fewer than {cat.min_matches} sources matched: 1."
     ):
         cat.xmatch(sources)
+
+
+def test_lookup_missing_objid():
+    cat = MockCatalog(None)
+    cat.db.execute("INSERT INTO test VALUES(1, 179.45364084, -89.95472658, 15.0, 0.01)")
+    cat.db.commit()
+
+    assert cat.lookup([1, 2], "r") == [(15.0,), []]
+    assert cat.lookup([1, 2], "r", allow_null=True) == [(15.0,), []]
