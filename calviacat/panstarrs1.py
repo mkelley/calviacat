@@ -3,6 +3,7 @@
 __all__ = ["PanSTARRS1"]
 
 import io
+import xml.etree.ElementTree as ET
 
 import requests
 from astropy.io import votable
@@ -111,12 +112,20 @@ class PanSTARRS1(Catalog):
             "https://archive.stsci.edu/panstarrs/search.php", params=params
         )
 
-        with io.BytesIO(q.text.encode()) as xml:
-            try:
-                tab = votable.parse_single_table(xml).to_table()
-            except Exception:
-                self.logger.error(q.text)
-                return
+        try:
+            # MAST declares objID as an array of 32-bit integers. Correct the
+            # field before Astropy clips the 64-bit IDs while reading the rows.
+            data = q.text.encode()
+            root = ET.fromstring(data)
+            objid = root.find(".//{*}FIELD[@ID='objid'][@datatype='int']")
+            if objid is not None:
+                objid.set("datatype", "long")
+                objid.attrib.pop("arraysize", None)
+                data = ET.tostring(root)
+            tab = votable.parse_single_table(io.BytesIO(data)).to_table()
+        except Exception:
+            self.logger.error(q.text)
+            return
 
         self.logger.debug(f"Updating {self.table.name} with {len(tab)} sources.")
 
